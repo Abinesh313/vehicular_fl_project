@@ -6,7 +6,7 @@ import numpy as np
 # ---------------------------
 # Parameters
 # ---------------------------
-num_vehicles = 500  # number of vehicles to generate
+num_vehicles = 1500  # number of vehicles to generate
 np.random.seed(42)  # for reproducibility
 
 # ---------------------------

@@ -1,5 +1,12 @@
 # drl/drl_run.py
 
+import sys
+import os
+
+# ---------------------------
+# Ensure parent folder is in sys.path
+# ---------------------------
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pandas as pd
 from drl.environment import FLEnvironment
 from drl.drl_agent import DQNAgent
