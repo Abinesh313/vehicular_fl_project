@@ -15,3 +15,7 @@ results/
 
 # MySQL credentials (never push passwords)
 database/__pycache__/
+
+#agent
+drl_agent_weights.pth
+trained_agent.pth

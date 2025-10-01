@@ -11,20 +11,36 @@ from fl.models import VehicleMLP
 from fl.client import FLClient
 from fuzzy_logic.fuzzy_utils import compute_fuzzy_score
 from database import db_utils
+from drl.drl_agent import DQNAgent
 
 st.set_page_config(page_title="Vehicular FL + Fuzzy + DRL Dashboard", layout="wide")
 
-# -------------------------
+# ---------------------------
+# Load trained DRL agent
+# ---------------------------
+state_dim = 5  # [speed, location_x, location_y, connectivity, computation_power]
+action_dim = 2  # [Not Selected, Selected]
+
+drl_agent = DQNAgent(state_dim=state_dim, action_dim=action_dim)
+
+# Load saved model weights if available
+if os.path.exists("drl_agent.pth"):
+    drl_agent.model.load_state_dict(torch.load("drl_agent.pth"))
+    drl_agent.model.eval()
+    st.sidebar.success("Trained DRL agent loaded!")
+
+# ---------------------------
 # Sidebar / Navigation
-# -------------------------
+# ---------------------------
 st.sidebar.title("Navigation")
 menu = st.sidebar.radio("Go to", ["Check Optimized Client", "Previous Checks"])
 
-# -------------------------
+# ---------------------------
 # Option 1: Check Optimized Client
-# -------------------------
+# ---------------------------
 if menu == "Check Optimized Client":
     st.title("Check Optimized Vehicle Client")
+
     with st.form("vehicle_form"):
         vehicle_id = st.text_input("Vehicle ID", value="TN30AT0001")
         speed = st.number_input("Speed (km/h)", min_value=0.0, value=50.0)
@@ -36,7 +52,6 @@ if menu == "Check Optimized Client":
         submit = st.form_submit_button("Check Vehicle")
 
     if submit:
-        # Prepare vehicle dictionary
         vehicle = {
             'vehicle_id': vehicle_id,
             'speed': speed,
@@ -47,9 +62,7 @@ if menu == "Check Optimized Client":
             'sensor_data': sensor_data
         }
 
-        # -------------------------
-        # Compute Fuzzy Score
-        # -------------------------
+        # Compute fuzzy score
         fuzzy_score = compute_fuzzy_score(
             connectivity_val=connectivity,
             computation_val=computation_power,
@@ -57,31 +70,22 @@ if menu == "Check Optimized Client":
             data_quality_val=sensor_data
         )
 
-        # -------------------------
-        # DRL Selection (simple top 3 fuzzy score simulation)
-        # -------------------------
-        # For demonstration, assume top 3 fuzzy scores are selected by DRL
-        # In a real project, we can load trained DRL agent and predict selection
-        # Here we simulate selection if fuzzy_score > 0.48
-        drl_selected = fuzzy_score >= 0.48
-        drl_selected = bool(drl_selected)
+        # DRL selection using trained agent
+        state = [speed, location_x, location_y, connectivity, computation_power]
+        drl_selected = drl_agent.predict_selection(state)
 
-        # -------------------------
         # Save to MySQL
-        # -------------------------
         db_utils.insert_vehicle_check(vehicle, fuzzy_score=fuzzy_score, drl_selected=drl_selected)
 
-        # -------------------------
         # Display Results
-        # -------------------------
         st.subheader("Vehicle Evaluation Result")
         st.write(f"**Fuzzy Score:** {fuzzy_score:.3f}")
         st.write(f"**Selected by DRL for FL:** {'Yes' if drl_selected else 'No'}")
         st.success("Vehicle evaluation saved to database!")
 
-# -------------------------
+# ---------------------------
 # Option 2: Previous Checks
-# -------------------------
+# ---------------------------
 elif menu == "Previous Checks":
     st.title("Previous Vehicle Checks")
     records = db_utils.get_vehicle_checks()
