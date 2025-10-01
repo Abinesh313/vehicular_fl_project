@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+
+# Virtual environment
+venv/
+
+# Data files
+data/*.csv
+results/
+*.log
+
+# MySQL credentials (never push passwords)
+database/__pycache__/
