@@ -15,3 +15,17 @@ class VehicleMLP(nn.Module):
         x = F.relu(self.fc2(x))
         x = self.fc3(x)
         return x
+
+
+def evaluate_model(model, X, y):
+    """
+    Evaluate accuracy of a trained model on given dataset.
+    """
+    model.eval()
+    with torch.no_grad():
+        outputs = model(X)
+        _, predicted = torch.max(outputs.data, 1)
+        total = y.size(0)
+        correct = (predicted == y).sum().item()
+    return correct / total if total > 0 else 0
+

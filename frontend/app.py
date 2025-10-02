@@ -6,28 +6,21 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import streamlit as st
 import pandas as pd
 import torch
-
 from fl.models import VehicleMLP
-from fl.client import FLClient
 from fuzzy_logic.fuzzy_utils import compute_fuzzy_score
 from database import db_utils
-from drl.drl_agent import DQNAgent
 
-st.set_page_config(page_title="Vehicular FL + Fuzzy + DRL Dashboard", layout="wide")
+st.set_page_config(page_title="Vehicular FL + Fuzzy Dashboard", layout="wide")
 
 # ---------------------------
-# Load trained DRL agent
+# Load trained global model
 # ---------------------------
 state_dim = 5  # [speed, location_x, location_y, connectivity, computation_power]
-action_dim = 2  # [Not Selected, Selected]
-
-drl_agent = DQNAgent(state_dim=state_dim, action_dim=action_dim)
-
-# Load saved model weights if available
-if os.path.exists("drl_agent.pth"):
-    drl_agent.model.load_state_dict(torch.load("drl_agent.pth"))
-    drl_agent.model.eval()
-    st.sidebar.success("Trained DRL agent loaded!")
+global_model = VehicleMLP()
+if os.path.exists("global_model.pth"):
+    global_model.load_state_dict(torch.load("global_model.pth"))
+    global_model.eval()
+    st.sidebar.success("Pretrained global FL model loaded!")
 
 # ---------------------------
 # Sidebar / Navigation
@@ -70,17 +63,21 @@ if menu == "Check Optimized Client":
             data_quality_val=sensor_data
         )
 
-        # DRL selection using trained agent
-        state = [speed, location_x, location_y, connectivity, computation_power]
-        drl_selected = drl_agent.predict_selection(state)
+        # Prepare feature tensor for prediction
+        state_tensor = torch.tensor([[speed, location_x, location_y, connectivity, computation_power]],
+                                    dtype=torch.float32)
+        with torch.no_grad():
+            outputs = global_model(state_tensor)
+            predicted_class = torch.argmax(outputs, dim=1).item()
+            fl_selected = bool(predicted_class)  # 1 = selected, 0 = not selected
 
         # Save to MySQL
-        db_utils.insert_vehicle_check(vehicle, fuzzy_score=fuzzy_score, drl_selected=drl_selected)
+        db_utils.insert_vehicle_check(vehicle, fuzzy_score=fuzzy_score, drl_selected=fl_selected)
 
         # Display Results
         st.subheader("Vehicle Evaluation Result")
         st.write(f"**Fuzzy Score:** {fuzzy_score:.3f}")
-        st.write(f"**Selected by DRL for FL:** {'Yes' if drl_selected else 'No'}")
+        st.write(f"**Selected by FL model:** {'Yes' if fl_selected else 'No'}")
         st.success("Vehicle evaluation saved to database!")
 
 # ---------------------------
