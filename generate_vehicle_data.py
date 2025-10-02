@@ -2,20 +2,24 @@
 
 import pandas as pd
 import numpy as np
+from fuzzy_logic.fuzzy_utils import compute_scores_for_df
 
 # ---------------------------
 # Parameters
 # ---------------------------
 num_vehicles = 1500  # number of vehicles to generate
-np.random.seed(42)  # for reproducibility
+np.random.seed(42)   # for reproducibility
 
 # ---------------------------
 # Generate vehicle IDs
 # ---------------------------
-vehicle_ids = [f'TN{np.random.randint(10,99)}AT{np.random.randint(1000,9999)}' for _ in range(num_vehicles)]
+vehicle_ids = [
+    f'TN{np.random.randint(10,99)}AT{np.random.randint(1000,9999)}' 
+    for _ in range(num_vehicles)
+]
 
 # ---------------------------
-# Generate features
+# Generate raw features
 # ---------------------------
 vehicle_data = {
     'vehicle_id': vehicle_ids,
@@ -30,10 +34,8 @@ vehicle_data = {
 df = pd.DataFrame(vehicle_data)
 
 # ---------------------------
-# Optional: Add fuzzy scores
+# Optional: Compute fuzzy scores for verification
 # ---------------------------
-# If you want to precompute fuzzy scores for testing, you can uncomment this
-# from fuzzy_logic.fuzzy_utils import compute_scores_for_df
 # df = compute_scores_for_df(df)
 
 # ---------------------------
