@@ -1,4 +1,3 @@
-# drl_agent.py
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -6,9 +5,7 @@ import numpy as np
 import random
 from collections import deque
 
-# ---------------------------
 # DQN Network
-# ---------------------------
 class DQN(nn.Module):
     def __init__(self, input_dim, output_dim):
         super(DQN, self).__init__()
@@ -22,9 +19,7 @@ class DQN(nn.Module):
         x = self.fc3(x)
         return x
 
-# ---------------------------
 # DQN Agent
-# ---------------------------
 class DQNAgent:
     def __init__(self, state_dim, action_dim, lr=0.001, gamma=0.9,
                  epsilon=1.0, epsilon_decay=0.995, epsilon_min=0.1):
@@ -43,15 +38,9 @@ class DQNAgent:
         self.criterion = nn.MSELoss()
         self.memory = deque(maxlen=5000)
 
-    # ---------------------------
-    # Memory for replay
-    # ---------------------------
     def remember(self, state, action, reward, next_state, done):
         self.memory.append((state, action, reward, next_state, done))
 
-    # ---------------------------
-    # Train using replay
-    # ---------------------------
     def replay(self, batch_size=32):
         if len(self.memory) < batch_size:
             return
@@ -63,10 +52,7 @@ class DQNAgent:
             next_q_values = self.target_model(next_state_tensor)
             target = q_values.clone().detach()
             for a in range(len(action)):
-                if done:
-                    target[a] = reward
-                else:
-                    target[a] = reward + self.gamma * torch.max(next_q_values).item()
+                target[a] = reward if done else reward + self.gamma * torch.max(next_q_values).item()
             loss = self.criterion(q_values, target)
             self.optimizer.zero_grad()
             loss.backward()
@@ -74,33 +60,18 @@ class DQNAgent:
         if self.epsilon > self.epsilon_min:
             self.epsilon *= self.epsilon_decay
 
-    # ---------------------------
-    # Update target network
-    # ---------------------------
     def update_target(self):
         self.target_model.load_state_dict(self.model.state_dict())
 
-    # ---------------------------
-    # Deterministic selection
-    # ---------------------------
     def predict_selection(self, state):
-        """
-        Predict if a vehicle is selected by DRL.
-        Deterministic: returns consistent selection for same input.
-        """
         self.model.eval()
         with torch.no_grad():
             state_tensor = torch.tensor(state, dtype=torch.float32)
             q_values = self.model(state_tensor)
-            # action_dim = 2: [Not Selected, Selected]
             action = torch.argmax(q_values).item()
             return True if action == 1 else False
 
-    # ---------------------------
-    # Act for training (exploration)
-    # ---------------------------
     def act(self, state):
-        # During training, can keep exploration
         if np.random.rand() < self.epsilon:
             return np.random.choice(self.action_dim, self.action_dim, replace=False)
         state_tensor = torch.tensor(state, dtype=torch.float32)
